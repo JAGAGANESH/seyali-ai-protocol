@@ -1,0 +1,361 @@
+=============================================
+ SEYALI PROTOCOL — DEVELOPMENT SESSION LOG
+ Version: 1.0.0
+ Date: 28.06.2026
+ Tool: Claude (claude.ai)
+ Session Type: Full protocol design from scratch
+=============================================
+
+PURPOSE OF THIS FILE
+--------------------
+This is the development history of the Seyali Protocol v1.0.0.
+It documents every decision, evolution, and design choice made
+during the original creation session. Any future upgrade to the
+protocol MUST read this file first to understand the reasoning
+behind every feature, so upgrades don't break or contradict the
+original design intent.
+
+=============================================
+ SESSION TIMELINE — CHRONOLOGICAL
+=============================================
+
+PHASE 1: INITIAL PROTOCOL CREATION
+------------------------------------
+User requested: A system prompt that creates a .seyali directory
+in the root of a project to manage AI development sessions.
+
+Core requirements stated:
+- .seyali/seyali → overview file
+- .seyali/ai/ → AI session logs (1_AI_DD.MM.YYYY)
+- .seyali/project/ → Project state snapshots (1_PROJECT_DD.MM.YYYY)
+- Files created as pairs at session end ("This is the end of Session")
+- New sessions read .seyali first to inherit past context
+- Manual changes should also be captured
+
+Deliverable: Created initial 875-line protocol with:
+- Section 0 (later): Core philosophy
+- Section 1: Directory structure, naming, overview template
+- Section 2: Session lifecycle (start/during/end)
+- Section 3: File content specifications with full templates
+- Section 4: Initialization flow
+- Section 5: Manual changes handling
+- Section 6: Critical rules
+- Section 7: Quick reference table
+- Section 8: Remember (closing philosophy)
+
+
+PHASE 2: PRODUCT DIRECTORY + TMP WORKSPACE
+--------------------------------------------
+User requested additions:
+- .seyali/product/about → product/project identity
+- .seyali/.tmp/ → workspace for AI-generated artifacts
+  - .tmp/analysis/ → analysis documents
+  - .tmp/plans/ → plan documents
+  - .tmp/prompts/ → generated prompts
+  - .tmp/others/ → images, PDFs, misc files
+- Auto-capture product info during conversations
+- .tmp is EXCLUDED from "Read Seyali" flow
+- During initialization, ask user for product details
+
+Decision: .tmp files use per-subdirectory sequence counters
+(independent from the global session sequence).
+
+Decision: product/about is a single persistent file (updated
+in place, never versioned). Auto-captured silently when user
+shares product-level information.
+
+
+PHASE 3: THREE MAJOR IMPROVEMENTS
+-----------------------------------
+AI proposed 7 potential improvements. User asked for top 3.
+
+Top 3 selected and implemented:
+
+### Improvement #1: product/rules (Development Rules File)
+Problem: Coding conventions established in session #4 get
+buried in AI logs and lost by session #20.
+Solution: Single persistent file (.seyali/product/rules)
+that accumulates development conventions over time.
+Key behavior: Rules are BINDING — AI follows them over its
+own preferences. Auto-captured silently. Codebase patterns
+discovered by AI go under "DISCOVERED PATTERNS".
+
+### Improvement #2: decisions/ (Architecture Decision Records)
+Problem: Architecture decisions (e.g., "why JWT over sessions")
+are scattered across session files. Hard to find at session #40.
+Solution: Dedicated .seyali/decisions/ directory with one file
+per major decision. Immutable once written — reasoning section
+never edited. Superseded decisions get new ADRs.
+Format: {N}_ADR_{snake_title}_{DD.MM.YYYY}
+
+### Improvement #3: Session Metadata Header
+Problem: Sessions don't track which AI tool was used, what type
+of work was done, or which earlier session they continue.
+Solution: Metadata block at top of every AI session file:
+- Tool (Claude/Cursor/ChatGPT/etc.)
+- Session Type (feature/bugfix/refactor/infra/planning/review/manual)
+- Continues (link to prior session or "—")
+- Tags (comma-separated topic keywords)
+Also enhanced the session index format with tool + type columns.
+
+
+PHASE 4: CONTEXT BUDGET + GITIGNORE
+-------------------------------------
+AI proposed 3 remaining improvements. User selected 2:
+
+### Selected: Context Budget Strategy
+Problem: At session #30+ with many ADRs, rules, and sessions,
+the "Read Seyali" payload may exceed AI context limits.
+Solution: 3-tier priority order for what to read when context
+is limited. Priority 1 (never skip): overview, about, rules,
+latest project state. Priority 2: decisions, recent AI sessions.
+Priority 3: older sessions (tag-filtered).
+
+### Selected: .tmp/ Gitignore
+Problem: .seyali/ should be in git, but .tmp/ workspace
+artifacts (analysis dumps, generated diagrams) shouldn't.
+Solution: .seyali/.tmp/.gitignore with * and !.gitignore.
+
+### NOT selected: Priority markers on open items
+User chose not to add [P0]/[P1]/[P2] markers on open items.
+This can be reconsidered in a future version.
+
+
+PHASE 5: DUPLICATE SESSION INDEX REMOVAL
+------------------------------------------
+Problem: The seyali overview file had its own SESSION INDEX
+with per-session one-liners — but .seyali/ai/ai (the AI index)
+does the same thing with MORE detail and file pointers.
+Maintaining both creates drift risk.
+
+Decision: Removed SESSION INDEX from overview. Replaced with
+a pointer: "SESSION HISTORY → .seyali/ai/ai". Overview now
+only updates Last Updated + Total Sessions at session end.
+
+
+PHASE 6: CORE PHILOSOPHY (Section 0)
+--------------------------------------
+User clarified the TWO fundamental goals of the protocol:
+
+1. TOKEN COST REDUCTION: Read .seyali/project/ INSTEAD of
+   scanning the codebase. The project state file IS the project
+   understanding, pre-compiled.
+
+2. DEVELOPMENT INTELLIGENCE: Read AI session logs to inherit
+   accumulated wisdom — what worked, what failed, what to avoid.
+
+This became Section 0 of the protocol. Also added:
+- Bold anti-scan directive in Section 2.1
+- Critical rule #2: "Never redundantly scan the codebase"
+- Session-end rule: scan the ACTUAL filesystem at session end
+  (the ONE place scanning is required — to create accurate snapshot)
+
+Key principle established:
+  "Session start → trust .seyali, never scan.
+   Session end → scan reality, trust nothing."
+
+
+PHASE 7: INDEX FILES — MAJOR TOKEN OPTIMIZATION
+-------------------------------------------------
+User proposed: Instead of reading all individual log files at
+session start, create INDEX files that contain compact summaries.
+
+Three index files added:
+- .seyali/ai/ai → summaries of ALL AI sessions
+- .seyali/project/project → summaries of ALL project snapshots
+- .seyali/decisions/decisions → summaries of ALL ADRs
+
+Token impact analysis:
+  BEFORE (session #20): ~1,430 lines read
+  AFTER (session #20): ~600 lines read
+  Reduction: ~58%
+
+Each index entry includes a direct file path pointer:
+  #1  [DD.MM.YYYY] → .seyali/ai/1_AI_DD.MM.YYYY (Read if required)
+
+The LATEST entry uses: ← LATEST (Read full log)
+Older entries with special value use: (Read for: [specific reason])
+
+Rules for index files:
+- Summaries are 3-6 lines per entry
+- Detailed enough to stand alone without reading full files
+- Only the LATEST session needs full log reading
+- Indexes are append-only (never regenerated from scratch)
+- Created in the same session as the full files
+
+
+PHASE 8: MANUAL CHANGES DETECTION AT SESSION END
+--------------------------------------------------
+Problem: If user manually changes files during a session
+(adds files, deletes folders, installs packages) without
+telling the AI, the session-end project state would be wrong.
+
+Solution: Session-end step 4 now requires the AI to SCAN
+the actual filesystem before writing the project state file.
+This is explicitly the ONE place where scanning is justified.
+
+Also added: "MANUAL CHANGES DETECTED" section to AI session
+file template — documents files/changes the AI didn't make
+but discovered during the end-of-session scan.
+
+
+PHASE 9: GITHUB DISTRIBUTION ARCHITECTURE
+-------------------------------------------
+
+### The Adapter Problem
+Each AI tool reads its config file differently:
+- Claude Code → CLAUDE.md
+- Cursor → .cursorrules
+- Codex → AGENTS.md
+- Copilot → .github/copilot-instructions.md
+- Windsurf → .windsurfrules
+
+Git hooks don't work — no universal "session start" hook.
+
+### The Solution: Adapter = Protocol
+Key decision: The adapter file IS the full protocol.
+PROTOCOL.md from the repo gets downloaded and saved directly
+as the tool's config file (e.g., CLAUDE.md).
+
+Decision: NO PROTOCOL.md inside .seyali/
+- .seyali/ contains ONLY project data
+- The adapter file at project root IS the protocol
+- One file per purpose, no duplication
+
+This was explicitly stated: "The adapter IS the protocol.
+The seyali file IS the project context. No duplication."
+
+### Install Flow
+When user says "install seyali from github.com/jagaganesh/seyali-ai-protocol":
+1. AI fetches README.md (contains AI-readable install instructions)
+2. Downloads PROTOCOL.md
+3. Saves it as the tool's config file (CLAUDE.md, .cursorrules, etc.)
+4. Creates .seyali/ with only data directories and files
+5. Saves VERSION to .seyali/VERSION
+6. Follows initialization (Section 4)
+
+### Upgrade Flow
+When .seyali/VERSION already exists:
+1. Compare installed version with latest from GitHub
+2. Replace adapter file + VERSION only
+3. NEVER touch ai/, project/, product/, decisions/, .tmp/
+
+### Repo Structure (github.com/jagaganesh/seyali-ai-protocol)
+8 files total:
+- README.md (human + AI readable install guide)
+- PROTOCOL.md (source of truth — 1031 lines)
+- VERSION (1.0.0)
+- LICENSE (MIT)
+- install.sh (curl | bash installer)
+- .gitignore
+- adapters/README.md (explains adapter architecture)
+- adapters/manual-paste.md (for Claude.ai/ChatGPT users)
+
+### Install Tracking
+GitHub has no native install counter. Options:
+- GitHub Stars/Forks (permanent, voluntary)
+- Release download counts (permanent)
+- Traffic > Clones (14-day rolling window)
+- GitHub Actions workflow to preserve traffic data
+
+
+PHASE 10: AUDITS AND CONSISTENCY FIXES
+----------------------------------------
+
+### First Audit (16 checks)
+Found and fixed:
+1. adapters/manual-paste.md referenced .seyali/PROTOCOL.md
+2. Protocol's seyali overview template missing adapter note
+
+### Second Audit (20 checks)
+All passing:
+- Zero .seyali/PROTOCOL.md references across all files
+- PROTOCOL.md identical to source
+- Critical rules 1-24 sequential
+- Session-end steps 1-11 sequential
+- Init steps 1-19 sequential
+- All section cross-references valid
+- install.sh architecture correct
+- README architecture correct
+
+
+=============================================
+ ALL DECISIONS — CONSOLIDATED
+=============================================
+
+D1:  Files have no extension (except binaries in .tmp/others/)
+D2:  Date format is DD.MM.YYYY everywhere
+D3:  Sequence numbers are global (shared between ai/ and project/)
+D4:  .tmp/ sequence numbers are per-subdirectory (independent)
+D5:  product/about is a single persistent file (updated in place)
+D6:  product/rules is a single persistent file (updated in place)
+D7:  product/rules are BINDING — AI follows them over own preferences
+D8:  ADRs are immutable once written (reasoning never edited)
+D9:  Superseded ADRs get new ADRs (old one gets status update only)
+D10: .tmp/ is NEVER read during "Read Seyali"
+D11: Auto-capture product info silently (no confirmation needed)
+D12: Auto-capture development rules silently (AI-discovered)
+D13: AI-proposed rules require user confirmation before adding
+D14: Session metadata is non-optional on every AI session file
+D15: Priority markers on open items NOT included (maybe v1.1.0)
+D16: Session index removed from seyali overview (lives in ai/ai only)
+D17: Session start: NEVER scan the codebase
+D18: Session end: ALWAYS scan the codebase (for accurate snapshot)
+D19: Index files are append-only (never regenerated from scratch)
+D20: Only LATEST session gets "Read full log" pointer
+D21: .tmp/ contents are git-excluded via .gitignore
+D22: The adapter file IS the protocol (no PROTOCOL.md in .seyali/)
+D23: .seyali/ contains ONLY project data
+D24: install.sh saves protocol AS the adapter file at project root
+D25: Upgrades NEVER touch ai/, project/, product/, decisions/, .tmp/
+D26: Manual changes detected at session end go in dedicated section
+D27: Protocol is project-scoped (not global, not cross-project)
+
+
+=============================================
+ FINAL PROTOCOL STATS (v1.0.0)
+=============================================
+
+Total lines       : 1,031
+Sections          : 9 (numbered 0-8)
+Subsections       : 15 (1.1-1.3, 2.1-2.3, 3.1-3.9)
+Critical rules    : 24
+Session-end steps : 11
+Init steps        : 19
+Quick ref entries : 12
+File types        : 11 (seyali, ai/ai, ai logs, project/project,
+                    project states, product/about, product/rules,
+                    decisions/decisions, ADRs, .tmp files, VERSION)
+Directory types   : 9 (ai/, project/, product/, decisions/,
+                    .tmp/analysis/, .tmp/plans/, .tmp/prompts/,
+                    .tmp/others/)
+
+
+=============================================
+ UPGRADE NOTES FOR FUTURE VERSIONS
+=============================================
+
+When upgrading the protocol, read this file FIRST. Key constraints:
+
+1. The "adapter IS the protocol" decision means the full protocol
+   goes into CLAUDE.md / .cursorrules etc. If the protocol grows
+   significantly beyond 1,031 lines, consider whether AI tools
+   can still handle it as a config file.
+
+2. Priority markers [P0/P1/P2] on open items were deliberately
+   excluded from v1.0.0. They were proposed and the user chose
+   not to include them. Reconsider for v1.1.0.
+
+3. The distribution plan file (SEYALI_GITHUB_DISTRIBUTION_PLAN.md)
+   references an older architecture (compact adapters pointing to
+   .seyali/PROTOCOL.md). It was superseded by the final architecture
+   but was not updated. Don't rely on it — use README.md and this
+   session log as the source of truth.
+
+4. The index file format ({Read if required} / ← LATEST) is a
+   specific design choice for token efficiency. Any change to this
+   format must maintain backward compatibility with existing indexes.
+
+5. The "never scan at start, always scan at end" principle is
+   foundational. Any feature that adds scanning at session start
+   violates the core philosophy (Section 0).
